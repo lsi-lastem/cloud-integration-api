@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 from argparse import ArgumentParser
-from json import dump
+from json import dump, load
 from os import listdir, remove
 import os
 
@@ -12,6 +12,21 @@ PATH_CREDENTIALS = 'credentials'
 
 if not os.path.exists(PATH_CREDENTIALS):
     os.makedirs(PATH_CREDENTIALS)
+
+
+def print_table_row(*columns, width=25, widths=None, separator=" | "):
+    row = ""
+    column_index = 0
+    for col in columns:
+        if len(row) > 0:
+            row += separator
+        if widths and column_index in widths:
+            col_width = widths[column_index]
+        else:
+            col_width = width
+        row += str(col).ljust(col_width)
+        column_index += 1
+    print(row)
 
 
 # credentials are file json with these keys:
@@ -24,19 +39,24 @@ if not os.path.exists(PATH_CREDENTIALS):
 if __name__ == "__main__":
     parser = ArgumentParser(description="Credential Manager")
     parser.add_argument('action', choices=['list', 'add', 'show', 'delete', 'apply'], help="Action to perform")
+    parser.add_argument('--name', help="Name of the credentials")
     args = parser.parse_args()
 
     if args.action == 'list':
-        print("Listing all credentials...")
+        print_table_row("Filename", "Name", "URL", "Tenant-ID", "App-ID")
+        print_table_row("-" * 25, "-" * 25, "-" * 25, "-" * 25, "-" * 25)
         # Code to list all credentials (file json in PATH_CREDENTIALS)
         for filename in listdir(PATH_CREDENTIALS):
             if filename.endswith('.json'):
-                print(f"- {filename[:-5]}")
+                with open(f"{PATH_CREDENTIALS}/{filename}", 'r') as f:
+                    cred = load(f)
+                env_label = "PROD" if 'lsi-lastem.cloud' in cred['url'] else "DEV"
+                print_table_row(filename, cred['name'], env_label, cred['tenant-id'], cred['app-id'])
         print("Done.")
     elif args.action == 'add':
         # read from input
         print("Adding new credentials...")
-        name = input("Enter the name of the credentials: ").strip()
+        name = args.name or input("Enter the name of the credentials: ").strip()
         url = input("Enter the url: ").strip()
 
         # if url is: test, demo, staging, dev --> use https://lsicp.it
@@ -71,7 +91,7 @@ if __name__ == "__main__":
     elif args.action == 'show':
         # read from input
         print("Showing credentials...")
-        name = input("Enter the name of the credentials: ")
+        name = args.name or input("Enter the name of the credentials: ")
         # read the file
         try:
             with open(f"{PATH_CREDENTIALS}/{name}.json", 'r') as f:
@@ -83,7 +103,7 @@ if __name__ == "__main__":
     elif args.action == 'delete':
         # read from input
         print("Deleting credentials...")
-        name = input("Enter the name of the credentials: ")
+        name = args.name or input("Enter the name of the credentials: ")
         # delete the file
         try:
             remove(f"{PATH_CREDENTIALS}/{name}.json")
@@ -94,7 +114,7 @@ if __name__ == "__main__":
     elif args.action == 'apply':
         # read from input
         print("Applying credentials...")
-        name = input("Enter the name of the credentials: ")
+        name = args.name or input("Enter the name of the credentials: ")
         # copy the file to the current directory as credentials.json
         with open(f"{PATH_CREDENTIALS}/{name}.json", 'r') as f:
             cred_obj = f.read()
