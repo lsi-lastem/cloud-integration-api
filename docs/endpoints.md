@@ -8,13 +8,13 @@ All endpoints must include the required headers (`X-AppID`, `X-TenantID`, `X-Sec
 
 ---
 
-## 1. Get Device Configuration
+## 1. Get Station Configuration
 
 **Endpoint**  
 `GET /api/org/integrations/configs/`
 
 **Description**  
-Returns the list of devices and available environmental measures for your application.
+Returns the application's virtual stations. Each station includes the physical devices it groups and the environmental measures available for data requests.
 
 **Response Example**
 ```json
@@ -149,37 +149,16 @@ Returns the list of devices and available environmental measures for your applic
 }
 ```
 
-### 📄 Response Format for `/api/org/integrations/configs/`
+### Configuration Response Fields
 
-The response contains a list of Virtual Stations (`vss`), each representing a group of one or more physical devices with their available environmental measurements.
-
-#### Response Schema
-```json
-{
-  "vss": [
-    {
-      "uuid": "string",        // Unique identifier of the sensor system
-      "name": "string",        // Display name
-      "coords": null,          // Geographic coordinates (currently null)
-      "devices": [
-        {
-          "serial": "string",  // Device serial number
-          "guid": "string",    // Global unique ID
-          "product": "string"  // Product code
-        }
-      ],
-      "measureKeys": [
-        {
-          "measureKey": "string", // Internal ID for use in data queries
-          "name": "string",       // Human-readable label
-          "precision": int,       // Number of decimal digits
-          "unit": "string"        // Unit of measure (e.g. °C, ppm, V)
-        }
-      ]
-    }
-  ]
-}
-```
+| Field | Meaning |
+|---|---|
+| `vss` | List of virtual stations in the application. |
+| `vss[].uuid` | Virtual station identifier to use in data requests. |
+| `vss[].name` | Station display name. |
+| `vss[].coords` | Station coordinates, currently returned as `null`. |
+| `vss[].devices` | Physical devices grouped in the station. Each entry contains the device's `serial`, `guid`, and `product` code. |
+| `vss[].measureKeys` | Available measures. Each entry contains the `measureKey` to send in data requests, the display `name`, the decimal `precision`, and the `unit`. |
 
 ---
 
@@ -192,7 +171,7 @@ The response contains a list of Virtual Stations (`vss`), each representing a gr
 `application/json`
 
 **Description**  
-Fetches time-series data for selected devices and measures in a given time window (max 31 days).
+Fetches time-series data for selected virtual stations and their measures over a time window of up to 31 consecutive days. Use the station UUIDs and measure keys from the configuration endpoint.
 
 **Request Payload**
 ```json
@@ -210,25 +189,15 @@ Fetches time-series data for selected devices and measures in a given time windo
   ]
 }
 ```
-### 📤 Request Format for `/api/tms/integrations/data/`
+### Data Request Fields
 
-This endpoint accepts a POST request with a JSON body that defines the time range and the set of virtual sensor systems (`vss`) and their specific measurements to retrieve.
-
-#### Request Schema
-```json
-{
-  "start": "ISO-8601 string",  // Start datetime (inclusive), UTC
-  "stop": "ISO-8601 string",   // Stop datetime (exclusive), UTC
-  "vss": [
-    {
-      "uuid": "string",        // UUID of the virtual sensor system
-      "measureKeys": [         // List of measureKeys to retrieve
-        "string"
-      ]
-    }
-  ]
-}
-```
+| Field | Meaning |
+|---|---|
+| `start` | Inclusive start time in UTC, formatted as `YYYY-MM-DDTHH:MM:SS`. |
+| `stop` | Exclusive end time in UTC, in the same format as `start`. |
+| `vss` | List of virtual stations to query, up to 5 per request. |
+| `vss[].uuid` | Virtual station identifier from the configuration response. |
+| `vss[].measureKeys` | Array of strings containing the requested measure keys for that station. |
 
 **Response Example**
 
@@ -286,36 +255,18 @@ This endpoint accepts a POST request with a JSON body that defines the time rang
 }
 ```
 
-### 📥 Response Format for `/api/tms/integrations/data/`
+### Data Response Fields
 
-The response contains the requested time series data for each measure of the specified Virtual Sensor Systems (VSS).
+| Field | Meaning |
+|---|---|
+| `vss` | List of virtual stations in the response. |
+| `vss[].uuid` | Requested virtual station identifier. |
+| `vss[].items` | Measure series for the station. |
+| `vss[].items[].measureKey` | Requested measure key. |
+| `vss[].items[].data` | List of `[timestamp, value]` pairs. Each timestamp is in Unix epoch milliseconds. A `null` value indicates a timestamp without a measurement value. |
 
-#### Response Schema
-```json
-{
-  "vss": [
-    {
-      "uuid": "string",  // VSS UUID as requested
-      "items": [
-        {
-          "measureKey": "string", // The requested measurement key
-          "data": [
-            [timestamp, value],    // List of [timestamp, value] pairs
-            ...
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
+### Empty Results
 
+A successful request can return no samples. Handle both an empty top-level array (`[]`) and a response object with `vss` entries that contain no sample pairs. A pair with a `null` value still includes a timestamp. Preserve millisecond precision when converting timestamps for an export or using them to group observations.
 
----
-
-## Notes
-
-- Maximum time range per request: **31 days**
-- Time must be in ISO 8601 format with UTC timezone (e.g. `2024-04-01T00:00:00`)
-- If no data is found for the requested range or devices, the response will be an empty array `[]`
-- Measure IDs are defined per device and can be fetched using the `/configs/` endpoint
+See the [request limits](overview.md#api-limits) and [troubleshooting guide](quickstart.md#diagnose-a-response) for help with a request or response.

@@ -24,8 +24,9 @@ There are two types of applications:
 
 - **Organization**: Your company or entity registered on CUBE.
 - **Application**: A logical group of devices, representing a monitoring project (e.g., "Factory Site A", "Office Building").
+- **Virtual Station (VSS)**: A group of one or more physical devices in an application. Use the station's `uuid` in data requests.
 - **Device**: A physical sensor or station that sends data to the cloud (e.g., weather station, temperature sensor).
-- **Measures**: Each device reports one or more environmental variables (e.g., temperature, humidity, CO₂, wind speed).
+- **Measure**: An environmental variable (e.g., temperature, humidity, CO₂, wind speed). Use a `measureKey` listed for the selected station in the configuration response.
 
 ## API Use Cases
 
@@ -34,13 +35,15 @@ The API allows you to:
 - Retrieve the **list of available devices and their associated measures** in your application.
 - Download **time-series data** for selected devices, measures, and time ranges.
 
-## API limits
+## API Limits
 
 To ensure optimal performance and fair usage across all users, the following limits apply to API requests:
 
 - Maximum 5 stations per API call
 - Maximum 5 API calls per station per hour
 - Maximum data request range: 31 consecutive days
+
+For longer exports, split the date range into consecutive UTC windows. Use the previous window's exclusive `stop` as the next window's inclusive `start` and schedule the requests within the per-station hourly limit.
 
 ## How it Works
 
@@ -52,7 +55,7 @@ Each application has its own access credentials:
 
 These credentials are provided by LSI Lastem during subscription and must be included in every API request as custom HTTP headers.
 
-There are no login tokens or sessions — access is stateless and header-based.
+Access is stateless. Send the three headers on every request.
 
 ## Environments
 
@@ -65,14 +68,16 @@ All endpoints are relative to these base URLs.
 
 ## Permissions
 
-To use the API endpoints, the application token must have the permissions:
-- `ORG7001` (for configuration access)
-- `TMS1901` (for data access)
+Set the permissions on the application's access token in the cloud UI under **Application > Access token**.
 
-These permissions must be configured via the cloud UI in the **Application > Access token** section for each app.
+| Permission | Endpoint |
+|---|---|
+| `ORG7001` | `GET /api/org/integrations/configs/` |
+| `TMS1901` | `POST /api/tms/integrations/data/` |
 
 
 ## Next Steps
 
-👉 [Read about Authentication & Headers](authentication.md)  
-👉 [See Available Endpoints](endpoints.md)  
+- [Make your first request in the test environment](quickstart.md)
+- [Read about authentication and headers](authentication.md)
+- [See the endpoint reference](endpoints.md)

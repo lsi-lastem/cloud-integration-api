@@ -1,6 +1,6 @@
 # Authentication & Access
 
-The CUBE API uses **header-based authentication**. No session or token handling is required. Every request must include three HTTP headers provided by LSI Lastem when subscribing to the service.
+The CUBE API authenticates every request using three HTTP headers provided by LSI Lastem when subscribing to the service.
 
 ## Required Headers
 
@@ -27,10 +27,6 @@ For all `POST` API requests, you must specify the request body as JSON:
 Content-Type: application/json
 ```
 
-## No Login Required
-
-There is **no need for a login API** or token exchange. Access control is handled entirely via the header keys above.
-
 ## Environments
 
 Choose the appropriate base URL depending on your usage:
@@ -40,10 +36,10 @@ Choose the appropriate base URL depending on your usage:
 | Production    | `https://lsi-lastem.cloud/`   |
 | Development/Test | `https://lsicp.it/`        |
 
-All API paths are relative to the selected base URL.
+Use the base URL for the environment in which the credentials were issued. All API paths are relative to that URL. Check the [application permissions](overview.md#permissions) for each endpoint you intend to call.
 
 ## Security Note
 
-- Keep your Application Secret safe. Never share it publicly.
-- Use HTTPS to ensure data and credentials are encrypted in transit.
+- Keep the Application Secret out of source control, logs, and support tickets.
+- Use HTTPS with certificate verification enabled. The [quickstart](quickstart.md) uses the HTTP client's default certificate verification.
 - You can request new credentials if needed by contacting LSI Lastem support.
