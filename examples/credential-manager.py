@@ -2,8 +2,10 @@
 # -*- coding: utf-8 -*-
 
 from argparse import ArgumentParser
+from getpass import getpass
 from json import dump, load
 from os import listdir, remove
+from urllib.parse import urlsplit
 import os
 
 
@@ -59,22 +61,21 @@ if __name__ == "__main__":
         name = args.name or input("Enter the name of the credentials: ").strip()
         url = input("Enter the url: ").strip()
 
-        # if url is: test, demo, staging, dev --> use https://lsicp.it
-        # if url is: prod, production, live --> use https://lsicp.com
-        if url in ['test', 'demo', 'staging', 'dev']:
+        if url.lower() in ['test', 'demo', 'staging', 'dev']:
             url = "https://lsicp.it"
-        elif url in ['prod', 'production', 'live']:
+        elif url.lower() in ['prod', 'production', 'live']:
             url = "https://lsi-lastem.cloud"
         else:
-            # check if is url or error
-            if not url.startswith('http'):
-                print("Error: url must be a valid url or one of the following: test, demo, staging, dev, prod, production, live")
-                exit(1)
-            else:
-                url = url.strip()
+            try:
+                base = urlsplit(url)
+            except ValueError:
+                parser.error("Enter a valid HTTPS base URL or the dev/prod alias.")
+            if base.scheme != "https" or not base.hostname or base.username or base.password or base.query or base.fragment:
+                parser.error("Enter a valid HTTPS base URL or the dev/prod alias.")
+            url = url.rstrip("/")
 
         app_id = input("Enter the app id: ").strip()
-        app_secret = input("Enter the app secret: ").strip()    
+        app_secret = getpass("Enter the app secret: ").strip()
         tenant_id = input("Enter the tenant id: ").strip()
         # create the file
         cred_obj = {

@@ -37,13 +37,13 @@ The API allows you to:
 
 ## API Limits
 
-To ensure optimal performance and fair usage across all users, the following limits apply to API requests:
+The data endpoint has these default limits:
 
-- Maximum 5 stations per API call
-- Maximum 5 API calls per station per hour
-- Maximum data request range: 31 consecutive days
+- 5 virtual stations per request
+- 5 requests per virtual station in each UTC clock hour
+- 31 consecutive days per request
 
-For longer exports, split the date range into consecutive UTC windows. Use the previous window's exclusive `stop` as the next window's inclusive `start` and schedule the requests within the per-station hourly limit.
+For longer exports, split the date range into consecutive UTC windows. Use the previous window's exclusive `stop` as the next window's inclusive `start`. If you reach the hourly quota for a station, resume requesting its data in the next UTC clock hour.
 
 ## How it Works
 

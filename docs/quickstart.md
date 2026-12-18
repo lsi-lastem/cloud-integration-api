@@ -76,16 +76,14 @@ with requests.Session() as session:
         raise SystemExit(f"Data request returned HTTP {response.status_code}")
 
     data = response.json()
-    result_stations = [] if data == [] else data["vss"]
-    values = [
-        value
-        for result_station in result_stations
-        for item in result_station.get("items", [])
-        for _, value in item["data"]
-    ]
+    sample_count = sum(
+        len(item["data"])
+        for result_station in data["vss"]
+        for item in result_station["items"]
+    )
 
 print(f"Station {station_uuid}, measure {measure_key}")
-print(f"Samples returned: {len(values)} ({sum(value is not None for value in values)} with a value)")
+print(f"Samples returned: {sample_count}")
 ```
 
 If you receive zero samples, use a station and measure known to have recorded data in the requested interval. Use the station `uuid` and one of its `measureKey` values from the configuration response. See the [endpoint reference](endpoints.md) for request and response examples and the [request limits](overview.md#api-limits) before expanding the query.
@@ -95,9 +93,9 @@ If you receive zero samples, use a station and measure known to have recorded da
 | Result | What to check |
 |---|---|
 | `401 Unauthorized` | Confirm that the credentials belong to the selected environment. Check all three header values and confirm that the application's credentials are still active. |
-| `400 Bad Request` | Check the JSON request body, the UTC time window, the station and measure identifiers, and the request limits. Inspect the response body for details when the API provides them. |
-| Configuration succeeds and the data request fails | Check that the application's access token has `TMS1901` for the data endpoint. Configuration access uses `ORG7001`. |
-| `200 OK` with no samples | Check the chosen station, measure, and UTC interval. A successful response may have empty data, while sample pairs with `null` contain a timestamp but no measurement value. |
+| `400 Bad Request` | Check the JSON `reason` field when present. Verify the request body and UTC time window. If the hourly quota is exhausted, wait for the next UTC clock hour. |
+| `403 Forbidden` | Check the token permissions. Configuration access uses `ORG7001` and data access uses `TMS1901`. |
+| `200 OK` with no samples | Check the chosen station, measure, and UTC interval. An empty query result still has the top-level `vss` field. |
 
 ## Run the CSV Example
 
@@ -110,8 +108,8 @@ python credential-manager.py apply --name cube-test
 python example.py --start 2025-04-24 --end 2025-04-25
 ```
 
-When adding the profile, enter `dev` for the URL to select `https://lsicp.it`. The manager stores the profile in `credentials/cube-test.json` and `apply` copies it to `credentials.json`. Both files store the secret in plaintext, and the `show` command displays it.
+When adding the profile, enter `dev` for the URL to select `https://lsicp.it`. The manager prompts for the secret without echoing it and stores the profile in `credentials/cube-test.json` and `apply` copies it to `credentials.json`. Both files store the secret in plaintext, and the `show` command displays it.
 
-Replace the example dates with a UTC interval that contains measurements. The `--start` and `--end` arguments set inclusive and exclusive bounds at UTC midnight. Without these flags, the script requests the previous five days. It selects all measures from the first five virtual stations and writes a CSV for each station returned under `data/<tenant-id>/<station-uuid>/`.
+Replace the example dates with a UTC interval that contains measurements. The `--start` and `--end` arguments set inclusive and exclusive bounds at UTC midnight. Without these flags, the script requests the previous five days. It selects all measures from up to five virtual stations that have configured measures and writes a CSV for each station returned under `data/<tenant-id>/<station-uuid>/`.
 
-The CSV example disables TLS certificate verification, so use the certificate-verified request above as the basis for an integration. The CSV exporter expects a response object with a `vss` field, omits null readings, and formats sample timestamps in local time at second precision. If multiple samples of the same measure fall within one second, only the last processed value is written for that second.
+Both examples verify the server’s TLS certificate. The CSV exporter groups samples by their exact epoch millisecond and writes UTC timestamps such as `2025-04-24T07:40:55.814Z`. A station with no sample pairs produces a header-only CSV. An empty `vss` list produces no files.
